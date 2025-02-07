@@ -30,11 +30,11 @@ const transporter = nodemailer.createTransport({
 const sendEmail = (subject, message) => {
   const mailOptions = {
     from: 'vemulanarendra0228@gmail.com',
-    to: 'ulaganathan@ehandsenergy.in, Bala@ehandsenergy.in, sabarinathan@ehandsenergy.in ', // Replace with your recipient
+    to: 'vemulanarendra0228@gmail.com, ulaganathan@ehandsenergy.in, Bala@ehandsenergy.in, sabarinathan@ehandsenergy.in', // Replace with your recipient
     subject: subject,
     text: message,
   };
-
+// ulaganathan@ehandsenergy.in, Bala@ehandsenergy.in, sabarinathan@ehandsenergy.in
   transporter.sendMail(mailOptions, (error, info) => {
     if (error) {
       console.error('Error sending email:', error);
@@ -43,7 +43,6 @@ const sendEmail = (subject, message) => {
     }
   });
 };
-
 // Store error counts for each site and issue
 const errorCounts = {};
 
@@ -62,7 +61,7 @@ const processPreviousHourData = async () => {
     "rmsv34_002- Pootai", "rmsv34_003-Siruvanthadu", "rmsv35_002- Puthirampattu",
     "rmsv35_006- Channamahgathihalli KA", "rmsv35_003- Vadalur", "rmsv35_007- Alagarai",
     "rmsv35_008- Kanniyapuram", "rmsv4_001- Melmalaiyanur", "rmsv4_002- Thandavankulam",
-    "rmsv35_014- Jenugadde KA", "rmsv35_015- Sindigere KA", "rmsv35_017- palavakkam"
+    "rmsv35_014- Jenugadde KA", "rmsv35_015- Sindigere KA","rmsv35_005- Nudurupadu-AP","rmsv36_001- Pachalingala-AP"
   ];
 
 
@@ -90,7 +89,7 @@ console.log("End Timestamp (IST):", endTimestamp);
   let alertData = {};
 
   for (const device of devices) {
-    const site = device.split('-')[0].trim();
+    const site = device.split('-')[0].trim()==="rmsv35_005"?"Nudurupadu-AP":device.split('-')[0].trim()==="rmsv36_001"?"Panchalingla-AP":device.split('-')[0].trim()==="rmsv36_003"?"Laddagiri-AP":device.split('-')[0];
     const dataRef = db.ref(`data/${site}/timestamp`);
     const snapshot = await dataRef
       .orderByKey()
@@ -117,44 +116,42 @@ console.log("End Timestamp (IST):", endTimestamp);
         if (value.inverterVoltage * value.inverterCurrent > 1100) {
           alerts.push('Inverter Overload: Load > 1100W detected.');
         }
-        if (value.inverterVoltage > 20 && value.inverterCurrent === 0) {
+        if (value.inverterVoltage > 20 && value.inverterCurrent ===0) {
           alerts.push('Inverter No Load: Voltage present but no current detected.');
         }
-        if (value.inverterVoltage < 20 && value.inverterCurrent === 0) {
+        if (value.inverterVoltage < 20 && value.inverterCurrent < 0.5) {
           alerts.push('Inverter Failure: No voltage or current detected.');
         }
         if (value.inverterVoltage > 265) {
           alerts.push('Inverter Over-voltage: Voltage > 265V detected.');
         }
-        if (value.inverterVoltage <180&& value.inverterVoltage>120) {
+        if (value.inverterVoltage < 180&& value.inverterVoltage>120) {
           alerts.push('Inverter Low-voltage: Voltage < 180V detected.');
         }
-
         // Process Grid conditions
-        if (value.gridVoltage <20 && value.gridCurrent === 0) {
+        if (value.gridVoltage <20 && value.gridCurrent ===0) {
           alerts.push('Grid Failure: No voltage or current detected.');
         }
-        if (value.gridVoltage > 20 && value.gridCurrent === 0 && isNighttime()) {
-          alerts.push('Grid Not Charging: Voltage present but no current during 6 PM to 6 AM.');
+        if (value.gridVoltage > 20 && value.gridCurrent <3 && isNighttime()&&value.batteryVoltage <= 24) {
+          alerts.push('Inverter Not Charging Through Grid: Voltage present but no current during night time'); 
         }
         if (value.gridVoltage > 265) {
           alerts.push('Grid Over-voltage: Voltage > 265V detected.');
         }
-        if (value.gridVoltage <180 && value.gridVoltage>120) {
+        if (value.gridVoltage < 180 && value.gridVoltage >120) {
           alerts.push('Grid Low-voltage: Voltage < 180V detected.');
         }
         if (value.gridCurrent > 10) {
           alerts.push('Grid Over-current: Current > 10A detected.');
         }
-
         // Process Battery conditions
         if (value.batteryVoltage > 23.5 && value.batteryVoltage <= 24) {
-          alerts.push('Battery Low: Battery is going to down.');
+          alerts.push('Battery Low: Battery is going  down.');
         }
         if (value.batteryVoltage < 20 && value.batteryVoltage >= 18) {
           alerts.push('Battery Critical: Voltage between 18V and 20V.');
         }
-        if (value.batteryVoltage < 18) {
+        if (value.batteryVoltage <18) {
           alerts.push('Battery Dead: Voltage < 18V detected.');
         }
 
